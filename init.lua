@@ -102,8 +102,10 @@ require("lazy").setup({
       vim.g.vimtex_view_general_viewer = "SumatraPDF"
       vim.g.vimtex_view_general_options = "-reuse-instance -forward-search @tex @line @pdf"
 
-      -- Ruta para que Vimtex identiique a SumatraPDF en mi pc:
-      vim.g.vimtex_view_general_viewer = "C:/Users/Joaquin/AppData/Local/SumatraPDF/SumatraPDF.exe"
+
+      -- Ruta para que Vimtex identifique a SumatraPDF:
+      vim.g.vimtex_view_general_viewer = vim.fn.expand("$LOCALAPPDATA") .. "/SumatraPDF/SumatraPDF.exe"
+
 
       -- Motor de compilación con latexmk
       vim.g.vimtex_compiler_method = "latexmk"
@@ -317,6 +319,9 @@ vim.o.foldenable = true
 -- Oculta la columna nativa (la que dibuja los números de nivel)
 vim.o.foldcolumn = '0'
 
+
+
+
 -- Dibuja únicamente las flechas (incluyendo inicios de elif / else)
 function _G.fold_arrows()
   local lnum = vim.v.lnum
@@ -330,9 +335,28 @@ function _G.fold_arrows()
   return "  "
 end
 
--- Permite activar/desactivar los números de línea sin romper las flechas
-vim.opt.number = true -- cámbialo a false si prefieres iniciar sin números
-vim.opt.statuscolumn = "%s%=%{&number ? v:lnum . ' ' : ''}%{v:lua.fold_arrows()}"
+-- Dibuja números absolutos, relativos o híbridos según :set nu / :set rnu
+function _G.line_number()
+  if vim.v.virtnum ~= 0 then
+    return ""
+  end
+  local win = vim.g.statusline_winid or 0
+  local nu = vim.wo[win].number
+  local rnu = vim.wo[win].relativenumber
+  if not nu and not rnu then
+    return ""
+  end
+  if rnu then
+    return (vim.v.relnum == 0 and nu and vim.v.lnum or vim.v.relnum) .. " "
+  end
+  return vim.v.lnum .. " "
+end
+
+-- Permite activar/desactivar números (absolutos o relativos) sin romper las flechas
+vim.opt.number = true          -- cámbialo a false si prefieres iniciar sin números
+vim.opt.relativenumber = false -- cámbialo a true si quieres iniciar siempre con números relativos
+vim.opt.statuscolumn = "%s%=%{v:lua.line_number()}%{v:lua.fold_arrows()}"
+
 
 
 -- Guardar y restaurar folds y cursor automáticamente por archivo (compatible con Treesitter)
