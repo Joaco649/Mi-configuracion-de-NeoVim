@@ -93,6 +93,25 @@ require("lazy").setup({
   },
 
 
+-- Compilación automática y previsualización en vivo para LaTeX
+  {
+    "lervag/vimtex",
+    lazy = false, -- Necesario para detectar archivos .tex y habilitar SyncTeX
+    init = function()
+      -- Visor PDF en Windows (actualiza el PDF en vivo sin bloquearlo)
+      vim.g.vimtex_view_general_viewer = "SumatraPDF"
+      vim.g.vimtex_view_general_options = "-reuse-instance -forward-search @tex @line @pdf"
+
+      -- Ruta para que Vimtex identiique a SumatraPDF en mi pc:
+      vim.g.vimtex_view_general_viewer = "C:/Users/Joaquin/AppData/Local/SumatraPDF/SumatraPDF.exe"
+
+      -- Motor de compilación con latexmk
+      vim.g.vimtex_compiler_method = "latexmk"
+      vim.g.vimtex_compiler_latexmk_engines = {
+        _ = "-pdf", -- Cambia "-pdf" por "-lualatex" si quieres usar LuaLaTeX por defecto
+      }
+    end,
+  },
 
 
 
@@ -468,6 +487,20 @@ vim.lsp.config("basedpyright", {
     },
   },
 })
+
+
+-- Activar linter chktex dentro de TexLab para corrección de código en tiempo real
+vim.lsp.config("texlab", {
+  settings = {
+    texlab = {
+      chktex = {
+        onOpenAndSave = true,
+        onEdit = true,
+      },
+    },
+  },
+})
+
 
 -- Activa basedpyright (Python) y TexLab (LaTeX)
 vim.lsp.enable({ "basedpyright", "texlab" })
