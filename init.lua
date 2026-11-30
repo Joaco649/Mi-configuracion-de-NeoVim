@@ -110,7 +110,7 @@ require("lazy").setup({
     dependencies = { "williamboman/mason.nvim" },
     opts = {
       -- Instala automáticamente los servidores de Python y LaTeX
-      ensure_installed = { "pyright", "texlab" },
+      ensure_installed = { "basedpyright", "texlab" },
     },
   },
 
@@ -226,16 +226,24 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   callback = function()
     -- Opción A: Quitar el fondo por completo en folds
     vim.api.nvim_set_hl(0, "Folded", { bg = "NONE" })
-    -- Opción B (alternativa): vim.api.nvim_set_hl(0, "Folded", { bg = "#262b38" })
 
-    -- Etiqueta de salto de Flash: fondo amarillo brillante y letra negra en negrita
+    -- Etiqueta de salto de Flash
     vim.api.nvim_set_hl(0, "FlashLabel", { fg = "#000000", bg = "#ffd60a", bold = true })
-    -- Texto coincidente: resaltado azul intenso
     vim.api.nvim_set_hl(0, "FlashMatch", { fg = "#ffffff", bg = "#264f78", bold = true })
-  end,
+
+    -- Parámetros de funciones y argumentos nombrados (ej. def f(x): / f(x=1))
+    -- Cada tema usa su propio color de parámetro también dentro del cuerpo de la función
+    vim.api.nvim_set_hl(0, "@lsp.type.parameter", { link = "@variable.parameter" })
+    
+    -- Solo en el tema vscode (que por defecto no los distingue) aplica un color propio
+    if vim.g.colors_name == "vscode" then
+      vim.api.nvim_set_hl(0, "@variable.parameter", { fg = "#ffab70", italic = true })
+    end
+    end,
 })
 
--------- TEMA EN USO
+------------------------------ TEMA EN USO -------------------------------------------
+
 -- Tema por defecto al iniciar Neovim (cambia solo este nombre para alternar)
 vim.cmd.colorscheme("vscode")
 
@@ -450,21 +458,19 @@ vim.lsp.config("*", {
   capabilities = require("blink.cmp").get_lsp_capabilities(),
 })
 
--- Configura Pyright igual que VS Code por defecto (sin chequeo estricto de tipos)
-vim.lsp.config("pyright", {
+-- Configura basedpyright igual que VS Code por defecto (sin chequeo estricto de tipos)
+vim.lsp.config("basedpyright", {
   settings = {
-    python = {
+    basedpyright = {
       analysis = {
-        typeCheckingMode = "off", -- Cambia a "basic" si quieres un punto medio
+        typeCheckingMode = "off",
       },
     },
   },
 })
 
--- Activa Pyright (Python) y TexLab (LaTeX)
-vim.lsp.enable({ "pyright", "texlab" })
-
-
+-- Activa basedpyright (Python) y TexLab (LaTeX)
+vim.lsp.enable({ "basedpyright", "texlab" })
 
 -- Atajos útiles cuando hay un servidor LSP activo en el archivo
 vim.api.nvim_create_autocmd("LspAttach", {
