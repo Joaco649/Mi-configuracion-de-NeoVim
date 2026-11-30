@@ -29,8 +29,6 @@ require("lazy").setup({
     opts = {}, -- Configuración por defecto
   },
 
-
-
   -- Tema VS Code
   {
     "Mofiqul/vscode.nvim",
@@ -48,8 +46,6 @@ require("lazy").setup({
   { "folke/tokyonight.nvim", lazy = false },
   { "rebelot/kanagawa.nvim", lazy = false },
 
-
-
   -- Treesitter
   {
     "nvim-treesitter/nvim-treesitter",
@@ -58,12 +54,98 @@ require("lazy").setup({
       local ok, configs = pcall(require, "nvim-treesitter.configs")
       if ok then
         configs.setup({
-          ensure_installed = { "python", "lua" },
+          ensure_installed = { "python", "lua", "latex", "bibtex" },
           highlight = { enable = true },
         })
       end
     end,
   },
+
+
+-- Folke flash
+  {
+    "folke/flash.nvim",
+    event = "VeryLazy",
+    opts = {
+      label = {
+        -- Inserta la etiqueta entre letras en lugar de pisar la palabra
+        style = "inline",
+        -- Agrega espacio a los lados para que se vea como una insignia separada
+        format = function(opts)
+          return { { " " .. opts.match.label .. " ", opts.hl_group } }
+        end,
+      },
+      modes = {
+        search = {
+          enabled = true,
+          -- Atenúa ligeramente el resto del código al buscar con / o ?
+          highlight = { backdrop = true },
+        },
+      },
+    },
+    keys = {
+      { "s", mode = { "n", "x", "o" }, function() require("flash").jump() end, desc = "Flash" },
+      { "S", mode = { "n", "o" }, function() require("flash").treesitter() end, desc = "Flash Treesitter" },
+      { "r", mode = "o", function() require("flash").remote() end, desc = "Remote Flash" },
+      { "R", mode = { "o", "x" }, function() require("flash").treesitter_search() end, desc = "Treesitter Search" },
+      { "<c-s>", mode = { "c" }, function() require("flash").toggle() end, desc = "Toggle Flash Search" },
+    },
+  },
+
+
+
+
+
+  -- ==========================================
+  -- AUTOCOMPLETADO Y LSP (Python + LaTeX)
+  -- ==========================================
+
+  -- Gestor para instalar servidores LSP fácilmente
+  {
+    "williamboman/mason.nvim",
+    opts = {},
+  },
+  {
+    "williamboman/mason-lspconfig.nvim",
+    dependencies = { "williamboman/mason.nvim" },
+    opts = {
+      -- Instala automáticamente los servidores de Python y LaTeX
+      ensure_installed = { "pyright", "texlab" },
+    },
+  },
+
+  -- Configuraciones base para servidores LSP
+  {
+    "neovim/nvim-lspconfig",
+  },
+
+
+  -- Menú de autocompletado moderno y rápido (estilo VS Code)
+    {
+      "saghen/blink.cmp",
+      version = "1.*",
+      opts = {
+        cmdline = { enabled = false }, -- Punto 3: devuelve el Tab nativo a los comandos :
+        keymap = {
+          preset = "super-tab",
+          ["<C-space>"] = { "show", "show_documentation", "hide_documentation" },
+          ["<C-n>"] = { "show", "select_next", "fallback" },
+          ["<C-j>"] = { "select_next", "fallback" },
+          ["<C-k>"] = { "select_prev", "fallback" },
+        },
+        appearance = {
+          nerd_font_variant = "mono",
+        },
+        completion = {
+          menu = { auto_show = true },
+          documentation = { auto_show = true, auto_show_delay_ms = 200 },
+        },
+        sources = {
+          default = { "lsp", "path", "snippets", "buffer" },
+        },
+        fuzzy = { implementation = "prefer_rust_with_warning" },
+      },
+    },
 })
 
 -- Para que se inicie el treesitter con python
@@ -74,9 +156,7 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
-
 ------------------------------------------------------------------------------------------
-
 
 
 -- Limpiar el resaltado de búsqueda al presionar Esc en modo Normal
@@ -121,6 +201,15 @@ vim.keymap.set("n", "<space>t", "<cmd>split | term<CR>a")
 vim.keymap.set("t", "<Esc><Esc>", "<C-\\><C-n>")
 
 
+-- Búsqueda inteligente: ignora mayúsculas salvo que escribas alguna explícitamente
+vim.opt.ignorecase = true
+vim.opt.smartcase = true
+
+-- Centra la pantalla al saltar entre resultados y abre el fold si la coincidencia está plegada
+vim.keymap.set("n", "n", "nzzzv")
+vim.keymap.set("n", "N", "Nzzzv")
+
+
 
 
 
@@ -130,30 +219,27 @@ vim.keymap.set("t", "<Esc><Esc>", "<C-\\><C-n>")
 vim.opt.termguicolors = true
 vim.cmd("syntax enable")
 
--- Personaliza el fondo de las líneas plegadas (se mantiene al cambiar de tema)
+-- Personaliza el fondo de las líneas plegadas y las etiquetas de Flash
+-- (Debe ir ANTES de vim.cmd.colorscheme para que se aplique al iniciar)
 vim.api.nvim_create_autocmd("ColorScheme", {
-	pattern = "*",
-	callback = function()
-		-- Opción A: Quitar el fondo por completo
-		vim.api.nvim_set_hl(0, "Folded", { bg = "NONE" })
-	end,
+  pattern = "*",
+  callback = function()
+    -- Opción A: Quitar el fondo por completo en folds
+    vim.api.nvim_set_hl(0, "Folded", { bg = "NONE" })
+    -- Opción B (alternativa): vim.api.nvim_set_hl(0, "Folded", { bg = "#262b38" })
+
+    -- Etiqueta de salto de Flash: fondo amarillo brillante y letra negra en negrita
+    vim.api.nvim_set_hl(0, "FlashLabel", { fg = "#000000", bg = "#ffd60a", bold = true })
+    -- Texto coincidente: resaltado azul intenso
+    vim.api.nvim_set_hl(0, "FlashMatch", { fg = "#ffffff", bg = "#264f78", bold = true })
+  end,
 })
 
-
-
 -------- TEMA EN USO
-vim.cmd.colorscheme("vscode")
-
 -- Tema por defecto al iniciar Neovim (cambia solo este nombre para alternar)
 vim.cmd.colorscheme("vscode")
 
--- Opción B: Mantener el fondo con un color personalizado (ej. azul grisáceo sutil)
--- vim.api.nvim_set_hl(0, "Folded", { bg = "#262b38" })
-
-
-
-
------------------------------------------------------------
+------------------------------------------------------------------------------------------------
 
 
 
@@ -352,5 +438,43 @@ vim.opt.fillchars:append({ fold = " " })
 -- Mantiene los colores originales de Treesitter/sintaxis en las líneas plegadas
 vim.opt.foldtext = ""
 
+
+
+
+-- ==========================================
+-- ACTIVACIÓN DE LSP (Python y LaTeX)
+-- ==========================================
+
+-- Conecta las capacidades de autocompletado de blink.cmp con los servidores LSP
+vim.lsp.config("*", {
+  capabilities = require("blink.cmp").get_lsp_capabilities(),
+})
+
+-- Configura Pyright igual que VS Code por defecto (sin chequeo estricto de tipos)
+vim.lsp.config("pyright", {
+  settings = {
+    python = {
+      analysis = {
+        typeCheckingMode = "off", -- Cambia a "basic" si quieres un punto medio
+      },
+    },
+  },
+})
+
+-- Activa Pyright (Python) y TexLab (LaTeX)
+vim.lsp.enable({ "pyright", "texlab" })
+
+
+
+-- Atajos útiles cuando hay un servidor LSP activo en el archivo
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    local opts = { buffer = args.buf }
+    vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)      -- Ir a la definición
+    vim.keymap.set("n", "K", vim.lsp.buf.hover, opts)            -- Ver documentación flotante
+    vim.keymap.set("n", "<space>rn", vim.lsp.buf.rename, opts)   -- Renombrar variable en todo el archivo
+    vim.keymap.set("n", "<space>e", vim.diagnostic.open_float, opts) -- Ver detalle del error en la línea
+  end,
+})
 
 ------------------------------------------------------------------------------------------
